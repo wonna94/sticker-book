@@ -796,6 +796,19 @@
   </div>
 </div>
 
+<div class="backdrop" id="folderManageSheet">
+  <div class="sheet">
+    <div class="sheet-head">
+      <h2 class="sheet-title">폴더 관리</h2>
+      <button class="close-btn" data-close="folderManageSheet" type="button">✕</button>
+    </div>
+    <p style="font-size:12.5px; color:var(--text-sub); margin:0 0 12px; line-height:1.45;">
+      폴더 이름을 바꾸거나 순서를 옮기고, 필요 없는 폴더는 지울 수 있어. (폴더를 지워도 안의 스티커는 <b>기본</b> 폴더로 안전하게 옮겨져!)
+    </p>
+    <div id="folderManageList" style="display:flex; flex-direction:column; gap:8px;"></div>
+  </div>
+</div>
+
 <div class="backdrop" id="moveSheet">
   <div class="sheet">
     <div class="sheet-head">
@@ -1059,7 +1072,22 @@ function renderFolders() {
     btn.type = 'button';
     btn.className = 'chip' + (state.activeFolder === name ? ' active' : '');
     btn.textContent = name === '즐겨찾기' ? '⭐ 즐겨찾기' : name;
+    let chipPressTimer = null;
+    let chipLongPressed = false;
+    if (name !== '전체' && name !== '즐겨찾기') {
+      btn.addEventListener('pointerdown', () => {
+        chipLongPressed = false;
+        chipPressTimer = setTimeout(() => {
+          chipLongPressed = true;
+          openFolderManageSheet();
+        }, 450);
+      });
+      btn.addEventListener('pointerup', () => clearTimeout(chipPressTimer));
+      btn.addEventListener('pointercancel', () => clearTimeout(chipPressTimer));
+      btn.addEventListener('pointermove', () => clearTimeout(chipPressTimer));
+    }
     btn.addEventListener('click', () => {
+      if (chipLongPressed) return;
       state.activeFolder = name;
       localStorage.setItem('sb_active_folder', name);
       render();
@@ -1077,6 +1105,13 @@ function renderFolders() {
     setTimeout(() => el('newFolderInput').focus(), 80);
   });
   wrap.appendChild(addBtn);
+
+  const manageBtn = document.createElement('button');
+  manageBtn.type = 'button';
+  manageBtn.className = 'chip';
+  manageBtn.textContent = '⚙️ 관리';
+  manageBtn.addEventListener('click', openFolderManageSheet);
+  wrap.appendChild(manageBtn);
 
   ['uploadFolder', 'quickFolder', 'moveFolderSelect'].forEach(selId => {
     const sel = el(selId);
@@ -1606,6 +1641,148 @@ el('createFolderBtn').addEventListener('click', async () => {
   closeSheet('folderSheet');
   showToast(`'${name}' 폴더 만들었어!`);
 });
+
+async function commitFolderList(nextList) {
+  if (!currentUser) return;
+  state.folders = nextList;
+  await setDoc(doc(db, 'users', currentUser.uid, 'meta', 'folders'), { list: nextList }, { merge: true });
+}
+
+async function batchUpdateStickersFolder(fromFolder, toFolder) {
+  if (!currentUser) return;
+  const targets = state.stickers.filter(s => s.folder === fromFolder);
+  for (let i = 0; i < targets.length; i += 400) {
+    const batch = writeBatch(db);
+    targets.slice(i, i + 400).forEach(s => {
+      batch.update(doc(db, 'users', currentUser.uid, 'stickers', s.id), { folder: toFolder });
+    });
+    await batch.commit();
+  }
+}
+
+function openFolderManageSheet() {
+  renderFolderManageList();
+  openSheet('folderManageSheet');
+}
+
+function renderFolderManageList() {
+  const listEl = el('folderManageList');
+  listEl.innerHTML = '';
+  state.folders.forEach((name, idx) => {
+    const count = state.stickers.filter(s => s.folder === name).length;
+    const row = document.createElement('div');
+    row.style.cssText = 'display:flex; align-items:center; gap:6px; padding:8px 10px; background:var(--surface-2); border-radius:12px;';
+
+    const orderWrap = document.createElement('div');
+    orderWrap.style.cssText = 'display:flex; flex-direction:column; gap:2px;';
+    const upBtn = document.createElement('button');
+    upBtn.type = 'button';
+    upBtn.textContent = '▲';
+    upBtn.disabled = idx === 0;
+    upBtn.style.cssText = 'border:none; background:transparent; font-size:10px; line-height:1; padding:2px 4px; cursor:pointer; color:var(--text-sub); opacity:' + (idx === 0 ? '0.25' : '1');
+    upBtn.addEventListener('click', async () => {
+      const next = [...state.folders];
+      [next[idx - 1], next[idx]] = [next[idx], next[idx - 1]];
+      await commitFolderList(next);
+      renderFolders();
+      renderFolderManageList();
+    });
+    const downBtn = document.createElement('button');
+    downBtn.type = 'button';
+    downBtn.textContent = '▼';
+    downBtn.disabled = idx === state.folders.length - 1;
+    downBtn.style.cssText = 'border:none; background:transparent; font-size:10px; line-height:1; padding:2px 4px; cursor:pointer; color:var(--text-sub); opacity:' + (idx === state.folders.length - 1 ? '0.25' : '1');
+    downBtn.addEventListener('click', async () => {
+      const next = [...state.folders];
+      [next[idx + 1], next[idx]] = [next[idx], next[idx + 1]];
+      await commitFolderList(next);
+      renderFolders();
+      renderFolderManageList();
+    });
+    orderWrap.append(upBtn, downBtn);
+
+    const input = document.createElement('input');
+    input.type = 'text';
+    input.className = 'input';
+    input.value = name;
+    input.style.cssText = 'flex:1; min-width:0; padding:7px 9px; font-size:13px;';
+
+    const badge = document.createElement('span');
+    badge.textContent = `${count}개`;
+    badge.style.cssText = 'font-size:11px; color:var(--text-sub); white-space:nowrap;';
+
+    const saveBtn = document.createElement('button');
+    saveBtn.type = 'button';
+    saveBtn.className = 'btn btn-ghost';
+    saveBtn.textContent = '변경';
+    saveBtn.style.cssText = 'padding:6px 10px; font-size:12px; white-space:nowrap;';
+    saveBtn.addEventListener('click', async () => {
+      const nextName = input.value.trim();
+      if (!nextName || nextName === '전체' || nextName === '즐겨찾기') { showToast('다른 이름으로 지어줘!'); return; }
+      if (nextName === name) return;
+      if (state.folders.includes(nextName)) { showToast('이미 있는 폴더 이름이야!'); return; }
+      saveBtn.disabled = true;
+      saveBtn.textContent = '저장 중';
+      try {
+        const nextList = state.folders.map(f => f === name ? nextName : f);
+        await commitFolderList(nextList);
+        await batchUpdateStickersFolder(name, nextName);
+        if (state.activeFolder === name) {
+          state.activeFolder = nextName;
+          localStorage.setItem('sb_active_folder', nextName);
+        }
+        render();
+        renderFolderManageList();
+        showToast(`'${nextName}'으로 이름 바꿨어!`);
+      } catch (e) {
+        console.error(e);
+        showToast('이름 변경 중 오류가 났어 ㅠ');
+      }
+    });
+
+    row.append(orderWrap, input, badge, saveBtn);
+
+    if (name !== '기본' && state.folders.length > 1) {
+      const delBtn = document.createElement('button');
+      delBtn.type = 'button';
+      delBtn.className = 'btn btn-danger';
+      delBtn.textContent = '삭제';
+      delBtn.style.cssText = 'padding:6px 9px; font-size:12px; white-space:nowrap;';
+      let armed = false;
+      let armTimer = null;
+      delBtn.addEventListener('click', async () => {
+        if (!armed) {
+          armed = true;
+          delBtn.textContent = '확인?';
+          armTimer = setTimeout(() => { armed = false; delBtn.textContent = '삭제'; }, 3000);
+          return;
+        }
+        clearTimeout(armTimer);
+        delBtn.disabled = true;
+        delBtn.textContent = '...';
+        try {
+          const nextList = state.folders.filter(f => f !== name);
+          const fallback = nextList.includes('기본') ? '기본' : nextList[0];
+          await batchUpdateStickersFolder(name, fallback);
+          await commitFolderList(nextList);
+          if (state.activeFolder === name) {
+            state.activeFolder = '전체';
+            localStorage.setItem('sb_active_folder', '전체');
+          }
+          render();
+          renderFolderManageList();
+          showToast(count > 0 ? `'${name}' 지웠어! 스티커 ${count}개는 '${fallback}'으로 옮겼어` : `'${name}' 폴더 지웠어!`);
+        } catch (e) {
+          console.error(e);
+          showToast('삭제 중 오류가 났어 ㅠ');
+        }
+      });
+      row.appendChild(delBtn);
+    }
+
+    listEl.appendChild(row);
+  });
+}
 
 // Batch actions
 el('batchCopyBtn').addEventListener('click', async () => {
