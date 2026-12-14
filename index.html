@@ -620,6 +620,95 @@
   .drop-card-icon { font-size: 38px; margin-bottom: 8px; }
   .drop-card-title { font-size: 16px; font-weight: 800; margin-bottom: 4px; }
   .drop-card-sub { font-size: 13px; color: var(--text-sub); }
+
+  /* Email login */
+  .auth-note {
+    font-size: 12.5px;
+    line-height: 1.55;
+    color: var(--accent-text);
+    background: var(--accent-soft);
+    border-radius: 12px;
+    padding: 10px 12px;
+    margin: 0 0 14px;
+    text-align: left;
+  }
+
+  .auth-google { width: 100%; padding: 12px; font-size: 14px; }
+
+  .auth-divider {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin: 16px 0 12px;
+    color: var(--text-sub);
+    font-size: 11.5px;
+    font-weight: 600;
+  }
+
+  .auth-divider::before,
+  .auth-divider::after {
+    content: '';
+    flex: 1;
+    height: 1px;
+    background: var(--line);
+  }
+
+  .auth-form { display: flex; flex-direction: column; gap: 8px; text-align: left; }
+  .auth-submit { width: 100%; padding: 12px; font-size: 14px; margin-top: 2px; }
+
+  .auth-msg {
+    display: none;
+    font-size: 12px;
+    line-height: 1.5;
+    color: var(--text-sub);
+    background: var(--surface-2);
+    border-radius: 10px;
+    padding: 8px 10px;
+  }
+
+  .auth-msg:not(:empty) { display: block; }
+  .auth-msg.err { color: var(--danger); background: var(--danger-soft); }
+
+  .auth-link {
+    border: none;
+    background: transparent;
+    color: var(--accent-text);
+    font-size: 12.5px;
+    font-weight: 700;
+    padding: 6px 0;
+    cursor: pointer;
+    width: 100%;
+    text-align: center;
+    text-decoration: underline;
+  }
+
+  .auth-hint {
+    margin: 2px 0 0;
+    font-size: 11.5px;
+    line-height: 1.5;
+    color: var(--text-sub);
+    text-align: center;
+  }
+
+  .account-status {
+    font-size: 12px;
+    line-height: 1.5;
+    color: var(--text-sub);
+    margin: 8px 0 14px;
+    text-align: left;
+    padding: 9px 11px;
+    background: var(--surface-2);
+    border-radius: 10px;
+  }
+
+  .account-status.linked { color: #2E7D5B; background: #E9F7F0; }
+
+  .link-note {
+    font-size: 12.5px;
+    line-height: 1.55;
+    color: var(--text-sub);
+    margin: 0 0 14px;
+  }
 </style>
 </head>
 <body>
@@ -628,8 +717,27 @@
   <div class="auth-card">
     <div class="auth-icon">📒</div>
     <h1 class="auth-title">스티커북</h1>
-    <p class="auth-desc" id="authStatus">아이폰 · 아이패드 · 맥북에서 똑같이 이어지는 나만의 스티커북이야. 구글 로그인으로 시작해 봐!</p>
-    <button class="btn btn-primary" id="loginBtn" type="button" style="width:100%; padding:12px; font-size:14px;">구글 계정으로 열기</button>
+    <p class="auth-desc" id="authStatus">아이폰 · 아이패드 · 맥북에서 똑같이 이어지는 나만의 스티커북이야. 같은 계정으로 로그인하면 어디서든 이어져!</p>
+
+    <div class="auth-note" id="standaloneNote" hidden>
+      🏠 홈 화면 앱에서는 구글 로그인 창이 열리지 않아서 <b>이메일 · 비밀번호</b>로 들어와야 해!<br>
+      사파리에서 구글로 들어간 적이 있으면, 사파리에서 <b>💾 → 🔑 비번 연결</b>을 한 번만 해줘.
+    </div>
+
+    <div id="googleWrap">
+      <button class="btn btn-primary auth-google" id="loginBtn" type="button">구글 계정으로 열기</button>
+    </div>
+
+    <div class="auth-divider" id="authDivider"><span>또는 이메일로 로그인</span></div>
+
+    <form class="auth-form" id="emailForm" novalidate>
+      <input class="input" id="emailInput" type="email" inputmode="email" autocomplete="email" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="이메일 주소">
+      <input class="input" id="passwordInput" type="password" autocomplete="current-password" placeholder="비밀번호">
+      <button class="btn btn-primary auth-submit" id="emailLoginBtn" type="submit">이메일로 로그인</button>
+      <div class="auth-msg" id="authMsg"></div>
+      <button class="auth-link" id="signupToggle" type="button">처음이라면 회원가입</button>
+      <p class="auth-hint" id="signupHint" hidden>새로 만든 계정은 빈 스티커북으로 시작해. 원래 쓰던 스티커랑 같이 쓰려면 사파리에서 구글 로그인 → 💾 → 🔑 비번 연결을 해줘!</p>
+    </form>
   </div>
 </div>
 
@@ -714,6 +822,28 @@
     </div>
     <div class="progress-msg" id="dropUploadProgress"></div>
     <button class="btn btn-primary" id="dropConfirmSaveBtn" type="button" style="width:100%; padding:12px; font-size:14px;">이 폴더에 저장하기</button>
+  </div>
+</div>
+
+<div class="backdrop" id="linkPwSheet">
+  <div class="sheet">
+    <div class="sheet-head">
+      <h2 class="sheet-title">🔑 이메일 · 비밀번호 연결</h2>
+      <button class="close-btn" data-close="linkPwSheet" type="button">✕</button>
+    </div>
+    <p class="link-note">
+      지금 로그인한 계정(<b id="linkPwEmail"></b>)에 비밀번호를 하나 붙여두면, <b>홈 화면 앱</b>에서도 같은 이메일로 들어와서 똑같은 스티커북을 볼 수 있어!
+    </p>
+    <div class="field">
+      <label>새 비밀번호 (6자 이상)</label>
+      <input class="input" id="linkPwInput" type="password" autocomplete="new-password" placeholder="비밀번호 입력">
+    </div>
+    <div class="field">
+      <label>한 번 더 확인</label>
+      <input class="input" id="linkPwConfirm" type="password" autocomplete="new-password" placeholder="같은 비밀번호 한 번 더">
+    </div>
+    <div class="progress-msg" id="linkPwMsg"></div>
+    <button class="btn btn-primary" id="linkPwBtn" type="button" style="width:100%; padding:12px;">비밀번호 연결하기</button>
   </div>
 </div>
 
@@ -838,7 +968,9 @@
         <input id="importJsonInput" type="file" accept=".json,application/json" hidden>
       </label>
       <button class="btn btn-ghost" id="exportJsonBtn" type="button" style="width:100%; padding:12px;">📤 전체 백업 내보내기</button>
-      <button class="btn btn-danger" id="logoutBtn" type="button" style="width:100%; padding:12px; margin-top:6px;">로그아웃 (<span id="userEmailSpan"></span>)</button>
+      <button class="btn btn-ghost" id="linkPwOpenBtn" type="button" style="width:100%; padding:12px; margin-top:6px;">🔑 이메일 · 비밀번호 연결</button>
+      <div class="account-status" id="linkStatus"></div>
+      <button class="btn btn-danger" id="logoutBtn" type="button" style="width:100%; padding:12px;">로그아웃 (<span id="userEmailSpan"></span>)</button>
     </div>
     <div class="progress-msg" id="backupProgress"></div>
   </div>
@@ -846,7 +978,10 @@
 
 <script type="module">
 import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js';
-import { getAuth, GoogleAuthProvider, signInWithPopup, signInWithRedirect, getRedirectResult, onAuthStateChanged, signOut } from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js';
+import {
+  getAuth, GoogleAuthProvider, signInWithPopup, signInWithRedirect, getRedirectResult, onAuthStateChanged, signOut,
+  EmailAuthProvider, signInWithEmailAndPassword, createUserWithEmailAndPassword, linkWithCredential, fetchSignInMethodsForEmail
+} from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js';
 import {
   initializeFirestore, persistentLocalCache, persistentMultipleTabManager,
   collection, doc, getDoc, setDoc, updateDoc, deleteDoc, onSnapshot, writeBatch, query, orderBy
@@ -916,18 +1051,162 @@ document.querySelectorAll('.backdrop').forEach(bd => {
 });
 
 // Auth flow
+const isStandalone = window.navigator.standalone === true || window.matchMedia('(display-mode: standalone)').matches;
+if (isStandalone) {
+  el('standaloneNote').hidden = false;
+  el('googleWrap').style.display = 'none';
+  el('authDivider').style.display = 'none';
+}
+const savedEmail = localStorage.getItem('sb_last_email') || '';
+if (savedEmail) el('emailInput').value = savedEmail;
+
+let authMode = 'signin';
+let linkedFlag = false;
+let authBusy = false;
+
+function authMsg(text, isError) {
+  const m = el('authMsg');
+  m.textContent = text || '';
+  m.classList.toggle('err', !!isError && !!text);
+}
+
+function setAuthMode(mode) {
+  authMode = mode === 'signup' ? 'signup' : 'signin';
+  el('emailLoginBtn').textContent = authMode === 'signup' ? '회원가입하기' : '이메일로 로그인';
+  el('signupToggle').textContent = authMode === 'signup' ? '이미 계정이 있어 · 로그인으로' : '처음이라면 회원가입';
+  el('signupHint').hidden = authMode !== 'signup';
+  el('passwordInput').setAttribute('autocomplete', authMode === 'signup' ? 'new-password' : 'current-password');
+  authMsg('');
+}
+
+function hasPasswordProvider(user) {
+  return !!(user && Array.isArray(user.providerData) && user.providerData.some(p => p && p.providerId === 'password'));
+}
+
+function updateLinkStatus() {
+  const u = auth.currentUser;
+  const statusEl = el('linkStatus');
+  const btn = el('linkPwOpenBtn');
+  if (!u) {
+    statusEl.textContent = '';
+    statusEl.classList.remove('linked');
+    return;
+  }
+  const linked = linkedFlag || hasPasswordProvider(u);
+  statusEl.classList.toggle('linked', linked);
+  if (linked) {
+    statusEl.textContent = `✅ 이메일 · 비번 연결됨 — 홈 화면 앱에서도 ${u.email || '이 이메일'}로 들어올 수 있어!`;
+    btn.textContent = '🔑 비번 다시 설정';
+  } else {
+    statusEl.textContent = '🔒 아직 비번이 연결 안 됐어. 연결하면 홈 화면 앱에서도 이메일로 들어올 수 있어!';
+    btn.textContent = '🔑 이메일 · 비밀번호 연결';
+  }
+}
+
+async function googleOnlyHint(email) {
+  if (!email) return '';
+  try {
+    const methods = await fetchSignInMethodsForEmail(auth, email);
+    if (Array.isArray(methods) && methods.includes('google.com') && !methods.includes('password')) {
+      return '이 이메일은 구글로 만든 계정이야! 사파리에서 같은 주소로 구글 로그인 → 위쪽 💾 → 🔑 비번 연결을 먼저 해줘. 그러면 여기서도 이메일로 들어올 수 있어!';
+    }
+  } catch (_) {}
+  return '';
+}
+
+async function authErrorText(err, email) {
+  const code = err?.code || '';
+  switch (code) {
+    case 'auth/operation-not-allowed':
+      return '아직 이메일 로그인이 꺼져 있어! 보보한테 "스티커북 이메일 로그인 켜줘"라고 말해줄래?';
+    case 'auth/invalid-email':
+      return '이메일 주소를 다시 확인해줘!';
+    case 'auth/missing-email':
+      return '이메일을 입력해줘!';
+    case 'auth/missing-password':
+      return '비밀번호를 입력해줘!';
+    case 'auth/weak-password':
+      return '비밀번호는 6자 이상으로 해줘!';
+    case 'auth/email-already-in-use':
+      return '이 이메일은 이미 가입돼 있어! "이메일로 로그인"으로 들어와 봐. (구글로 만든 계정이면 사파리에서 구글 로그인 후 🔑 비번 연결을 먼저 해줘!)';
+    case 'auth/wrong-password':
+    case 'auth/invalid-credential':
+    case 'auth/invalid-login-credentials': {
+      const hint = await googleOnlyHint(email);
+      return hint || '이메일이나 비밀번호가 맞지 않아! (구글로만 만든 계정이면 사파리에서 구글 로그인 후 🔑 비번 연결을 먼저 해줘!)';
+    }
+    case 'auth/user-not-found':
+      return '이 이메일로 만든 계정이 없어! 아래 "처음이라면 회원가입"을 눌러봐!';
+    case 'auth/too-many-requests':
+      return '시도가 너무 많았어. 1~2분 뒤에 다시 해볼래?';
+    case 'auth/network-request-failed':
+      return '인터넷 연결을 확인해줘!';
+    case 'auth/requires-recent-login':
+      return '보안을 위해 다시 로그인한 뒤 바로 눌러줘!';
+    case 'auth/provider-already-linked':
+      return '이미 이메일 · 비번 로그인이 연결돼 있어!';
+    case 'auth/credential-already-in-use':
+      return '이 이메일은 다른 계정에 이미 연결돼 있어!';
+    case 'auth/popup-closed-by-user':
+      return '로그인 창을 닫았어. 다시 해볼래?';
+    case 'auth/popup-blocked':
+    case 'auth/operation-not-supported-in-this-browser':
+      return '이 화면에서는 구글 로그인 창이 안 열려! 이메일 · 비번으로 로그인해줘.';
+    default:
+      return '잠깐 문제가 생겼어: ' + (err?.message || code || '알 수 없는 오류');
+  }
+}
+
+async function doEmailAuth() {
+  if (authBusy) return;
+  const email = el('emailInput').value.trim();
+  const pw = el('passwordInput').value;
+  const btn = el('emailLoginBtn');
+  const label = authMode === 'signup' ? '회원가입하기' : '이메일로 로그인';
+  if (!email) { authMsg('이메일을 입력해줘!', true); el('emailInput').focus(); return; }
+  if (!pw) { authMsg('비밀번호를 입력해줘!', true); el('passwordInput').focus(); return; }
+
+  authBusy = true;
+  btn.disabled = true;
+  btn.textContent = authMode === 'signup' ? '만드는 중...' : '로그인 중...';
+  authMsg('');
+  try {
+    if (authMode === 'signup') await createUserWithEmailAndPassword(auth, email, pw);
+    else await signInWithEmailAndPassword(auth, email, pw);
+    localStorage.setItem('sb_last_email', email);
+    el('passwordInput').value = '';
+  } catch (err) {
+    authMsg(await authErrorText(err, email), true);
+  } finally {
+    authBusy = false;
+    btn.disabled = false;
+    btn.textContent = label;
+  }
+}
+
+el('emailForm').addEventListener('submit', (e) => { e.preventDefault(); doEmailAuth(); });
+
+el('signupToggle').addEventListener('click', () => setAuthMode(authMode === 'signup' ? 'signin' : 'signup'));
+
 el('loginBtn').addEventListener('click', async () => {
   try {
     await signInWithPopup(auth, provider);
   } catch (err) {
     if (err.code === 'auth/popup-blocked' || err.code === 'auth/operation-not-supported-in-this-browser') {
-      await signInWithRedirect(auth, provider);
+      try {
+        await signInWithRedirect(auth, provider);
+      } catch (err2) {
+        showToast(await authErrorText(err2, ''));
+      }
+    } else if (err.code === 'auth/popup-closed-by-user' || err.code === 'auth/cancelled-popup-request') {
+      showToast('로그인 창을 닫았어. 다시 해볼래?');
     } else {
-      showToast('로그인 오류: ' + (err.message || err.code));
+      showToast(await authErrorText(err, ''));
     }
   }
 });
 
+// 🔑 Link a password onto the current (Google) account so the home-screen app can log in
 getRedirectResult(auth).catch(() => {});
 
 onAuthStateChanged(auth, async (user) => {
@@ -936,14 +1215,23 @@ onAuthStateChanged(auth, async (user) => {
 
   currentUser = user;
   if (!user) {
+    linkedFlag = false;
     el('authScreen').style.display = 'flex';
     el('app').classList.remove('ready');
+    el('passwordInput').value = '';
+    setAuthMode('signin');
+    updateLinkStatus();
     return;
   }
 
   el('authScreen').style.display = 'none';
   el('app').classList.add('ready');
   el('userEmailSpan').textContent = user.email || '';
+  if (user.email) localStorage.setItem('sb_last_email', user.email);
+  linkedFlag = hasPasswordProvider(user);
+  setAuthMode('signin');
+  authMsg('');
+  updateLinkStatus();
 
   const folderRef = doc(db, 'users', user.uid, 'meta', 'folders');
   const fSnap = await getDoc(folderRef);
@@ -970,7 +1258,71 @@ el('logoutBtn').addEventListener('click', async () => {
   await signOut(auth);
 });
 
-el('backupBtn').addEventListener('click', () => openSheet('backupSheet'));
+el('backupBtn').addEventListener('click', () => {
+  updateLinkStatus();
+  openSheet('backupSheet');
+});
+
+el('linkPwOpenBtn').addEventListener('click', () => {
+  const u = auth.currentUser;
+  if (!u) { showToast('다시 로그인해줘!'); return; }
+  el('linkPwEmail').textContent = u.email || '';
+  el('linkPwInput').value = '';
+  el('linkPwConfirm').value = '';
+  el('linkPwMsg').textContent = '';
+  closeSheet('backupSheet');
+  openSheet('linkPwSheet');
+  setTimeout(() => el('linkPwInput').focus(), 120);
+});
+
+el('linkPwBtn').addEventListener('click', async () => {
+  const u = auth.currentUser;
+  const msg = el('linkPwMsg');
+  if (!u) { msg.textContent = '다시 로그인해줘!'; return; }
+  const pw = el('linkPwInput').value;
+  const pw2 = el('linkPwConfirm').value;
+  if (!pw) { msg.textContent = '비밀번호를 입력해줘!'; return; }
+  if (pw.length < 6) { msg.textContent = '비밀번호는 6자 이상으로 해줘!'; return; }
+  if (pw !== pw2) { msg.textContent = '두 비밀번호가 달라! 다시 확인해줘!'; return; }
+  if (!u.email) { msg.textContent = '이 계정에는 이메일이 없어서 연결이 안 돼 ㅠ'; return; }
+
+  const btn = el('linkPwBtn');
+  btn.disabled = true;
+  btn.textContent = '연결하는 중...';
+  msg.textContent = '';
+  try {
+    await linkWithCredential(u, EmailAuthProvider.credential(u.email, pw));
+    linkedFlag = true;
+    updateLinkStatus();
+    el('linkPwInput').value = '';
+    el('linkPwConfirm').value = '';
+    closeSheet('linkPwSheet');
+    showToast('비밀번호 연결 완료! 홈 화면 앱에서도 이메일로 들어올 수 있어 ✨');
+  } catch (err) {
+    const code = err?.code || '';
+    if (code === 'auth/provider-already-linked') {
+      linkedFlag = true;
+      updateLinkStatus();
+      closeSheet('linkPwSheet');
+      showToast('이미 이메일/비밀번호 로그인이 연결되어 있어요!');
+    } else if (code === 'auth/requires-recent-login') {
+      msg.textContent = '보안을 위해 다시 로그인한 뒤 바로 눌러 줘! (로그아웃 → 구글로 로그인 → 위쪽 💾 → 🔑)';
+    } else if (code === 'auth/credential-already-in-use') {
+      msg.textContent = '이 비밀번호가 다른 계정에 이미 연결돼 있어! 다른 비번으로 해줄래?';
+    } else if (code === 'auth/weak-password') {
+      msg.textContent = '비밀번호는 6자 이상으로 해줘!';
+    } else if (code === 'auth/operation-not-allowed') {
+      msg.textContent = '아직 이메일 로그인이 꺼져 있어! 보보한테 말해줘!';
+    } else if (code === 'auth/network-request-failed') {
+      msg.textContent = '인터넷 연결을 확인해줘!';
+    } else {
+      msg.textContent = '연결 실패: ' + (err?.message || code);
+    }
+  } finally {
+    btn.disabled = false;
+    btn.textContent = '비밀번호 연결하기';
+  }
+});
 
 // Column density + Pinch zoom
 const COL_STEPS = [3, 4, 6, 8, 10];
