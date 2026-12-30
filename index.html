@@ -1150,9 +1150,11 @@ function updateLinkStatus() {
   const linked = linkedFlag || hasPasswordProvider(u);
   statusEl.classList.toggle('linked', linked);
   if (linked) {
-    statusEl.textContent = `✅ 이메일 · 비번 연결됨 — 홈 화면 앱에서도 ${u.email || '이 이메일'}로 들어올 수 있어!`;
+    statusEl.textContent = '';
+    statusEl.style.display = 'none';
     btn.textContent = '🔑 비밀번호 재설정';
   } else {
+    statusEl.style.display = '';
     statusEl.textContent = '🔒 아직 비번이 연결 안 됐어. 연결하면 홈 화면 앱에서도 이메일로 들어올 수 있어!';
     btn.textContent = '🔑 비밀번호 재설정';
   }
