@@ -916,10 +916,11 @@
       <div class="preview-img-wrap">
         <img id="quickPreviewImg" alt="스티커 미리보기">
       </div>
-      <div class="quick-actions">
-        <a class="btn btn-primary quick-btn" id="quickSaveLink" download="sticker.png" href="#" style="color:#FFFFFF;">📥 사진첩에 저장</a>
-        <button class="btn btn-ghost quick-btn" id="quickCopyBtn" type="button" style="background:#EFEAFF; color:#3D2B85; border-color:#DCD2FF;">📋 클립보드 복사</button>
-        <button class="btn btn-ghost quick-btn" id="quickFavBtn" type="button" style="background:#FFF6D6; color:#7A5800; border-color:#F4E09A;">⭐ 즐겨찾기</button>
+      <div class="quick-actions" style="display:grid; grid-template-columns:1fr 1fr; gap:8px; width:100%;">
+        <a class="btn btn-primary quick-btn" id="quickSaveLink" download="sticker.png" href="#" style="color:#FFFFFF; white-space:nowrap; font-size:12.5px; padding:10px 6px; justify-content:center; width:100%; min-width:0;">📥 사진첩에 저장</a>
+        <button class="btn btn-ghost quick-btn" id="quickFavBtn" type="button" style="background:#FFF6D6; color:#7A5800; border-color:#F4E09A; white-space:nowrap; font-size:12.5px; padding:10px 6px; justify-content:center; width:100%; min-width:0;">⭐ 즐겨찾기</button>
+        <button class="btn btn-ghost quick-btn" id="quickCopyBtn" type="button" style="background:#EFEAFF; color:#3D2B85; border-color:#DCD2FF; white-space:nowrap; font-size:12.5px; padding:10px 6px; justify-content:center; width:100%; min-width:0;">📋 클립보드 복사</button>
+        <button class="btn btn-ghost quick-btn" id="quickEditInPickerBtn" type="button" style="background:#FFF1EA; color:#C2410C; border-color:#FFD1BD; white-space:nowrap; font-size:12.5px; padding:10px 6px; justify-content:center; width:100%; min-width:0;">✂️ 스티커 편집</button>
       </div>
     </div>
     <div style="display:flex; gap:8px; align-items:flex-end;">
@@ -2166,6 +2167,21 @@ el('pasteZone').addEventListener('paste', async (e) => {
 el('quickCopyBtn').addEventListener('click', () => {
   const s = state.stickers.find(x => x.id === state.quickId);
   if (s) { copyStickerToClipboard(s, null); closeSheet('quickSheet'); }
+});
+
+el('quickEditInPickerBtn').addEventListener('click', async () => {
+  const s = state.stickers.find(x => x.id === state.quickId);
+  if (!s || !s.data_url) return;
+  try {
+    const res = await fetch(s.data_url);
+    const blob = await res.blob();
+    const saved = await saveHandoffBlobToIdb(blob);
+    if (saved) {
+      window.location.href = 'https://wonna94.github.io/sticker-picker/?handoff=1';
+      return;
+    }
+  } catch (_) {}
+  window.location.href = 'https://wonna94.github.io/sticker-picker/';
 });
 
 el('quickFavBtn').addEventListener('click', async () => {
