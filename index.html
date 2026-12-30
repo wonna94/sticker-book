@@ -881,13 +881,15 @@
       <h2 class="sheet-title">스티커 추가하기</h2>
       <button class="close-btn" data-close="addSheet" type="button">✕</button>
     </div>
-    <div class="field">
-      <label>저장할 폴더</label>
-      <select class="select" id="uploadFolder"></select>
-    </div>
-    <div class="field">
-      <label>검색용 태그 (선택 · 여러 개면 띄어쓰기)</label>
-      <input class="input" id="uploadTags" type="text" placeholder="예: 햄찌 울음 신남 하트">
+    <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px; align-items:end; margin-bottom:12px;">
+      <div class="field" style="margin-bottom:0; min-width:0;">
+        <label>저장할 폴더</label>
+        <select class="select" id="uploadFolder"></select>
+      </div>
+      <div class="field" style="margin-bottom:0; min-width:0;">
+        <label>검색용 태그</label>
+        <input class="input" id="uploadTags" type="text" placeholder="예: 햄찌 울음 하트">
+      </div>
     </div>
     <div class="upload-grid">
       <label class="upload-box">
