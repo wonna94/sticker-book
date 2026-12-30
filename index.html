@@ -1260,23 +1260,30 @@ onAuthStateChanged(auth, async (user) => {
   updateLinkStatus();
 
   const folderRef = doc(db, 'users', user.uid, 'meta', 'folders');
-  const fSnap = await getDoc(folderRef);
-  if (!fSnap.exists()) {
-    await setDoc(folderRef, { list: DEFAULT_FOLDERS });
-  }
+  const q = query(collection(db, 'users', user.uid, 'stickers'), orderBy('created_at', 'desc'));
 
+  // getDoc에 막히지 않도록 실시간 구독을 먼저 즉시 연결!
   unsubFolders = onSnapshot(folderRef, (snap) => {
     if (snap.exists() && Array.isArray(snap.data().list)) {
       state.folders = snap.data().list;
       renderFolders();
     }
+  }, (err) => {
+    console.warn('folders snapshot error:', err);
   });
 
-  const q = query(collection(db, 'users', user.uid, 'stickers'), orderBy('created_at', 'desc'));
   unsubStickers = onSnapshot(q, (snap) => {
     state.stickers = snap.docs.map(d => ({ id: d.id, ...d.data() }));
     render();
+  }, (err) => {
+    console.warn('stickers snapshot error:', err);
+    showToast('동기화 확인 중 오류가 났어: ' + (err?.code || ''));
   });
+
+  // 기본 폴더 문서가 없을 때만 뒤에서 조용히 생성 (실패해도 스티커 로딩 안 막힘)
+  getDoc(folderRef).then((fSnap) => {
+    if (!fSnap.exists()) return setDoc(folderRef, { list: DEFAULT_FOLDERS });
+  }).catch((err) => console.warn('folder init skipped:', err));
 });
 
 el('logoutBtn').addEventListener('click', async () => {
