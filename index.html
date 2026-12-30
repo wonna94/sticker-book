@@ -2304,14 +2304,35 @@ el('confirmMoveBtn').addEventListener('click', async () => {
   showToast(`${ids.length}개를 '${folder}'로 옮겼어!`);
 });
 
+let batchDeleteArmed = false;
+let batchDeleteArmTimer = null;
+function resetBatchDeleteArm() {
+  batchDeleteArmed = false;
+  if (batchDeleteArmTimer) { clearTimeout(batchDeleteArmTimer); batchDeleteArmTimer = null; }
+  const btn = el('batchDeleteBtn');
+  if (btn) {
+    btn.style.background = '';
+    btn.style.color = '';
+  }
+}
+
 el('batchDeleteBtn').addEventListener('click', async () => {
   if (!currentUser || !state.selectedIds.size) return;
+  const btn = el('batchDeleteBtn');
+  if (!batchDeleteArmed) {
+    batchDeleteArmed = true;
+    btn.style.background = '#DC2626';
+    btn.style.color = '#FFFFFF';
+    batchDeleteArmTimer = setTimeout(resetBatchDeleteArm, 3000);
+    return;
+  }
+  resetBatchDeleteArm();
   const ids = Array.from(state.selectedIds);
   const batch = writeBatch(db);
   ids.forEach(id => batch.delete(doc(db, 'users', currentUser.uid, 'stickers', id)));
   await batch.commit();
   state.editMode = false; state.selectedIds.clear();
-  showToast(`${ids.length}개 지웠어`);
+  showToast(`${ids.length}개 삭제 완료`);
 });
 
 // Backup / Restore JSON
