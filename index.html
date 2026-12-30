@@ -2083,10 +2083,10 @@ el('clipboardAddBtn').addEventListener('click', async () => {
       const types = item.types || [];
       const imgTypes = types.filter(isLikelyImageType);
       if (imgTypes.length) {
-        // PNG/JPEG 우선, 없으면 HEIC/TIFF 등 첫 번째 이미지 타입 사용
         const pick = imgTypes.find(t => t === 'image/png') || imgTypes.find(t => t === 'image/jpeg') || imgTypes[0];
         try { blobs.push(await item.getType(pick)); } catch (_) {}
-      } else if (types.includes('text/html')) {
+      }
+      if (types.includes('text/html')) {
         try { htmlText += await (await item.getType('text/html')).text(); } catch (_) {}
       }
     }
@@ -2098,37 +2098,37 @@ el('clipboardAddBtn').addEventListener('click', async () => {
       closeSheet('uploadSheet');
       openDropFolderPicker(blobs);
     } else {
-      // 아이폰→아이패드 공용 클립보드(Handoff) 사진은 사파리 JS API가 숨기는 경우가 있음
       focusPasteFallback();
-      showToast('아이폰 공용 클립보드 사진은 아래 칸을 꾹 눌러 붙여넣기(또는 ⌘V) 해줘!');
+      const allTypes = items.flatMap(it => it.types || []);
+      showToast(allTypes.length ? `미지원 형식(${allTypes.join(', ')}) · 아래 칸 꾹 눌러 붙여넣기` : '아이폰 공용 클립보드 사진은 아래 칸을 꾹 눌러 붙여넣기 해줘!');
     }
-  } catch (_) {
+  } catch (err) {
     focusPasteFallback();
-    showToast('아래 칸을 꾹 눌러 붙여넣기(또는 ⌘V) 해줘!');
+    showToast(`아래 칸을 꾹 눌러 붙여넣기 해줘! (${err?.name || 'error'})`);
   }
 });
 
 el('pasteZone').addEventListener('paste', async (e) => {
   const cd = e.clipboardData;
   const blobs = [];
-  let htmlText = '';
-
-  // 1) clipboardData.files 먼저 확인 (iPadOS Handoff에서 type이 비어 있을 수 있음)
   const files = Array.from(cd?.files || []);
+  const items = Array.from(cd?.items || []);
+  const htmlText = cd?.getData('text/html') || '';
+
   for (const f of files) {
     if (!f.type || isLikelyImageType(f.type)) blobs.push(f);
   }
-
-  // 2) clipboardData.items 확인
-  const items = Array.from(cd?.items || []);
-  for (const item of items) {
-    if (item.kind === 'file' && (!item.type || isLikelyImageType(item.type))) {
-      const f = item.getAsFile();
-      if (f && !blobs.some(b => b.size === f.size && b.type === f.type && b.name === f.name)) blobs.push(f);
-    } else if (item.type === 'text/html') {
-      htmlText = cd?.getData('text/html') || '';
+  if (!blobs.length) {
+    for (const item of items) {
+      if (item.kind === 'file' && (!item.type || isLikelyImageType(item.type))) {
+        const f = item.getAsFile();
+        if (f) blobs.push(f);
+      }
     }
   }
+
+  // preventDefault는 반드시 await 전에 동기 호출!
+  if (blobs.length || htmlText) e.preventDefault();
 
   if (htmlText) {
     const hb = await extractBlobsFromHtml(htmlText);
@@ -2136,10 +2136,15 @@ el('pasteZone').addEventListener('paste', async (e) => {
   }
 
   if (blobs.length) {
-    e.preventDefault();
     el('pasteZone').innerHTML = '클립보드 버튼이 안 뜰 땐 여기를 꾹 눌러 \'붙여넣기\' 해줘!';
     closeSheet('uploadSheet');
     openDropFolderPicker(blobs);
+    return;
+  }
+
+  if (htmlText) {
+    el('pasteZone').innerHTML = '클립보드 버튼이 안 뜰 땐 여기를 꾹 눌러 \'붙여넣기\' 해줘!';
+    showToast('이미지를 읽지 못했어! 다시 한 번 복사해 줘.');
     return;
   }
 
