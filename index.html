@@ -2079,38 +2079,72 @@ function openFolderManageSheet() {
 function renderFolderManageList() {
   const listEl = el('folderManageList');
   listEl.innerHTML = '';
+  listEl.style.position = 'relative';
+  listEl.style.userSelect = 'none';
+  listEl.style.webkitUserSelect = 'none';
   state.folders.forEach((name, idx) => {
     const count = state.stickers.filter(s => s.folder === name).length;
     const row = document.createElement('div');
-    row.style.cssText = 'display:flex; align-items:center; gap:6px; padding:8px 10px; background:var(--surface-2); border-radius:12px;';
+    row.dataset.folder = name;
+    row.style.cssText = 'display:flex; align-items:center; gap:6px; padding:8px 10px; background:var(--surface-2); border-radius:12px; position:relative; transition:background 0.12s ease, box-shadow 0.12s ease;';
 
-    const orderWrap = document.createElement('div');
-    orderWrap.style.cssText = 'display:flex; flex-direction:column; gap:2px;';
-    const upBtn = document.createElement('button');
-    upBtn.type = 'button';
-    upBtn.textContent = '▲';
-    upBtn.disabled = idx === 0;
-    upBtn.style.cssText = 'border:none; background:transparent; font-size:10px; line-height:1; padding:2px 4px; cursor:pointer; color:var(--text-sub); opacity:' + (idx === 0 ? '0.25' : '1');
-    upBtn.addEventListener('click', async () => {
-      const next = [...state.folders];
-      [next[idx - 1], next[idx]] = [next[idx], next[idx - 1]];
-      await commitFolderList(next);
-      renderFolders();
-      renderFolderManageList();
+    const dragBtn = document.createElement('button');
+    dragBtn.type = 'button';
+    dragBtn.textContent = '≡';
+    dragBtn.title = '꾹 눌러서 위아래로 이동';
+    dragBtn.setAttribute('aria-label', '순서 이동');
+    dragBtn.style.cssText = 'border:none; background:transparent; font-size:18px; font-weight:700; line-height:1; padding:4px 6px; cursor:grab; color:var(--text-sub); touch-action:none; flex-shrink:0; -webkit-user-select:none; user-select:none; -webkit-touch-callout:none;';
+    dragBtn.addEventListener('pointerdown', (e) => {
+      if (state.folders.length < 2) return;
+      if (e.button !== 0 && e.pointerType === 'mouse') return;
+      e.preventDefault();
+      clearTextSelection();
+      const pointerId = e.pointerId;
+      try { dragBtn.setPointerCapture(pointerId); } catch (_) {}
+      dragBtn.style.cursor = 'grabbing';
+      row.style.background = 'var(--accent-soft)';
+      row.style.boxShadow = '0 6px 18px rgba(61,43,133,0.18)';
+      row.style.zIndex = '10';
+      const origOrder = Array.from(listEl.children).map(el => el.dataset.folder);
+
+      const onMove = (ev) => {
+        if (ev.pointerId !== pointerId) return;
+        const rows = Array.from(listEl.children).filter(r => r !== row);
+        let inserted = false;
+        for (const other of rows) {
+          const rect = other.getBoundingClientRect();
+          if (ev.clientY < rect.top + rect.height / 2) {
+            if (other !== row.nextElementSibling) listEl.insertBefore(row, other);
+            inserted = true;
+            break;
+          }
+        }
+        if (!inserted && row !== listEl.lastElementChild) listEl.appendChild(row);
+      };
+
+      const onEnd = async (ev) => {
+        if (ev.pointerId !== pointerId) return;
+        try { dragBtn.releasePointerCapture(pointerId); } catch (_) {}
+        dragBtn.removeEventListener('pointermove', onMove);
+        dragBtn.removeEventListener('pointerup', onEnd);
+        dragBtn.removeEventListener('pointercancel', onEnd);
+        dragBtn.style.cursor = 'grab';
+        row.style.background = 'var(--surface-2)';
+        row.style.boxShadow = 'none';
+        row.style.zIndex = '';
+        const nextOrder = Array.from(listEl.children).map(el => el.dataset.folder);
+        const changed = nextOrder.some((f, i) => f !== origOrder[i]);
+        if (changed) {
+          await commitFolderList(nextOrder);
+          renderFolders();
+          renderFolderManageList();
+        }
+      };
+
+      dragBtn.addEventListener('pointermove', onMove);
+      dragBtn.addEventListener('pointerup', onEnd);
+      dragBtn.addEventListener('pointercancel', onEnd);
     });
-    const downBtn = document.createElement('button');
-    downBtn.type = 'button';
-    downBtn.textContent = '▼';
-    downBtn.disabled = idx === state.folders.length - 1;
-    downBtn.style.cssText = 'border:none; background:transparent; font-size:10px; line-height:1; padding:2px 4px; cursor:pointer; color:var(--text-sub); opacity:' + (idx === state.folders.length - 1 ? '0.25' : '1');
-    downBtn.addEventListener('click', async () => {
-      const next = [...state.folders];
-      [next[idx + 1], next[idx]] = [next[idx], next[idx + 1]];
-      await commitFolderList(next);
-      renderFolders();
-      renderFolderManageList();
-    });
-    orderWrap.append(upBtn, downBtn);
 
     const input = document.createElement('input');
     input.type = 'text';
@@ -2151,7 +2185,7 @@ function renderFolderManageList() {
       }
     });
 
-    row.append(orderWrap, input, badge, saveBtn);
+    row.append(dragBtn, input, badge, saveBtn);
 
     if (name !== '기본' && state.folders.length > 1) {
       const delBtn = document.createElement('button');
