@@ -2094,7 +2094,8 @@ el('clipboardAddBtn').addEventListener('click', async () => {
       if (hb.length > blobs.length) { blobs.length = 0; blobs.push(...hb); }
     }
     if (blobs.length) {
-      await uploadBlobs(blobs);
+      closeSheet('uploadSheet');
+      openDropFolderPicker(blobs);
     } else {
       // 아이폰→아이패드 공용 클립보드(Handoff) 사진은 사파리 JS API가 숨기는 경우가 있음
       focusPasteFallback();
@@ -2136,7 +2137,8 @@ el('pasteZone').addEventListener('paste', async (e) => {
   if (blobs.length) {
     e.preventDefault();
     el('pasteZone').innerHTML = '클립보드 버튼이 안 뜰 땐 여기를 꾹 눌러 \'붙여넣기\' 해줘!';
-    await uploadBlobs(blobs);
+    closeSheet('uploadSheet');
+    openDropFolderPicker(blobs);
     return;
   }
 
@@ -2152,7 +2154,10 @@ el('pasteZone').addEventListener('paste', async (e) => {
       }
     }
     pz.innerHTML = '클립보드 버튼이 안 뜰 땐 여기를 꾹 눌러 \'붙여넣기\' 해줘!';
-    if (fallbackBlobs.length) await uploadBlobs(fallbackBlobs);
+    if (fallbackBlobs.length) {
+      closeSheet('uploadSheet');
+      openDropFolderPicker(fallbackBlobs);
+    }
     else showToast('이미지를 읽지 못했어! 다시 한 번 복사해서 붙여넣어 줘.');
   }, 180);
 });
