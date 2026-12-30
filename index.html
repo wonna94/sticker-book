@@ -473,6 +473,25 @@
     max-height: 88dvh;
     overflow-y: auto;
     animation: slideUp 0.18s ease;
+    -webkit-user-select: none;
+    user-select: none;
+    -webkit-touch-callout: none;
+  }
+
+  .sheet input, .sheet textarea, .sheet select {
+    -webkit-user-select: text;
+    user-select: text;
+    -webkit-touch-callout: default;
+  }
+
+  .sheet.press-guard {
+    pointer-events: none !important;
+  }
+
+  .backdrop, .sheet-head, .sheet-title, .close-btn, .btn, .field label, .tip-bar, .chip {
+    -webkit-user-select: none;
+    user-select: none;
+    -webkit-touch-callout: none;
   }
 
   @keyframes slideUp {
@@ -1513,7 +1532,42 @@ async function copyStickerToClipboard(sticker, cellEl) {
   showToast('저장/공유 버튼으로 바로 써봐!');
 }
 
-function openQuickSheet(sticker) {
+function clearTextSelection() {
+  try {
+    const sel = window.getSelection && window.getSelection();
+    if (sel && sel.removeAllRanges) sel.removeAllRanges();
+  } catch (_) {}
+}
+
+function armQuickSheetPressGuard() {
+  const sheet = el('quickSheet').querySelector('.sheet');
+  if (!sheet) return;
+  sheet.classList.add('press-guard');
+  clearTextSelection();
+  let released = false;
+  const release = () => {
+    if (released) return;
+    released = true;
+    clearTextSelection();
+    setTimeout(() => {
+      sheet.classList.remove('press-guard');
+      clearTextSelection();
+    }, 60);
+    window.removeEventListener('pointerup', release, true);
+    window.removeEventListener('pointercancel', release, true);
+    window.removeEventListener('touchend', release, true);
+    window.removeEventListener('touchcancel', release, true);
+  };
+  window.addEventListener('pointerup', release, true);
+  window.addEventListener('pointercancel', release, true);
+  window.addEventListener('touchend', release, true);
+  window.addEventListener('touchcancel', release, true);
+  // 안전장치: 혹시 pointerup/touchend를 못 받더라도 2.5초 후 해제
+  setTimeout(release, 2500);
+}
+
+function openQuickSheet(sticker, fromLongPress = false) {
+  clearTextSelection();
   state.quickId = sticker.id;
   el('quickPreviewImg').src = sticker.data_url;
   el('quickSaveLink').href = sticker.data_url;
@@ -1522,6 +1576,8 @@ function openQuickSheet(sticker) {
   el('quickTags').value = sticker.tags || '';
   el('quickFavBtn').textContent = sticker.is_fav ? '⭐ 즐겨찾기 해제' : '⭐ 즐겨찾기';
   openSheet('quickSheet');
+  if (fromLongPress) armQuickSheetPressGuard();
+  clearTextSelection();
 }
 
 function renderGrid() {
@@ -1585,7 +1641,8 @@ function renderGrid() {
         if (isPinching) return;
         longPressed = true;
         cell.classList.remove('pressing');
-        if (!state.editMode) openQuickSheet(s);
+        clearTextSelection();
+        if (!state.editMode) openQuickSheet(s, true);
       }, 450);
     });
 
