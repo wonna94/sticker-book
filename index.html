@@ -825,12 +825,12 @@
 
 <div class="backdrop" id="dropFolderSheet">
   <div class="sheet">
-    <div style="display:flex; align-items:flex-start; justify-content:space-between; gap:10px; margin-bottom:14px;">
-      <div style="display:flex; align-items:center; gap:12px; min-width:0; flex:1;">
+    <div style="position:relative; display:flex; align-items:center; justify-content:center; padding:0 38px; min-height:84px; margin-bottom:14px;">
+      <div style="display:flex; align-items:center; justify-content:center; gap:12px; max-width:100%;">
         <div id="dropPreviewRow" style="display:flex; gap:8px; overflow-x:auto; align-items:center; min-width:0;"></div>
         <button type="button" id="dropEditInPickerBtn" style="height:36px; padding:0 12px; border-radius:11px; border:1px solid #ffd1bd; background:#fff1ea; color:#c2410c; font-size:13px; font-weight:700; cursor:pointer; white-space:nowrap; flex-shrink:0; display:inline-flex; align-items:center; gap:5px;">✂️ 스티커 편집</button>
       </div>
-      <button class="close-btn" data-close="dropFolderSheet" type="button" style="flex-shrink:0;">✕</button>
+      <button class="close-btn" data-close="dropFolderSheet" type="button" style="position:absolute; right:0; top:0; flex-shrink:0;">✕</button>
     </div>
     <div class="field">
       <label>폴더 고르기</label>
@@ -932,8 +932,8 @@
       </div>
     </div>
     <div style="display:flex; gap:8px; margin-top:14px;">
-      <button class="btn btn-danger" id="quickDeleteBtn" type="button" style="flex:1; padding:11px;">삭제</button>
-      <button class="btn btn-primary" id="quickSaveMetaBtn" type="button" style="flex:2; padding:11px; color:#FFFFFF;">수정 저장</button>
+      <button class="btn btn-danger" id="quickDeleteBtn" type="button" style="flex:0 0 112px; min-width:0; padding:11px;">삭제</button>
+      <button class="btn btn-primary" id="quickSaveMetaBtn" type="button" style="flex:1; min-width:0; padding:11px; color:#FFFFFF;">수정 완료</button>
     </div>
   </div>
 </div>
