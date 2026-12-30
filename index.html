@@ -891,6 +891,10 @@
         <input class="input" id="uploadTags" type="text" placeholder="예: 햄찌 울음 하트">
       </div>
     </div>
+    <div id="uploadNewFolderRow" style="display:none; gap:6px; align-items:center; margin-bottom:12px;">
+      <input class="input" id="uploadNewFolderInput" type="text" placeholder="새 폴더 이름 입력..." style="flex:1; min-width:0;">
+      <button class="btn btn-primary" id="uploadCreateFolderBtn" type="button" style="white-space:nowrap; padding:10px 14px; color:#FFFFFF;">+ 만들기</button>
+    </div>
     <div class="upload-grid">
       <label class="upload-box">
         <span>🖼️ 사진·파일 선택</span>
@@ -1539,10 +1543,45 @@ function renderFolders() {
       opt.textContent = f;
       sel.appendChild(opt);
     });
+    if (selId === 'uploadFolder') {
+      const newOpt = document.createElement('option');
+      newOpt.value = '__new__';
+      newOpt.textContent = '+ 새로운 폴더';
+      sel.appendChild(newOpt);
+    }
     if (prev && state.folders.includes(prev)) sel.value = prev;
     else if (selId === 'uploadFolder' && state.folders.includes(state.activeFolder)) sel.value = state.activeFolder;
+    if (selId === 'uploadFolder') {
+      const row = el('uploadNewFolderRow');
+      if (row) row.style.display = sel.value === '__new__' ? 'flex' : 'none';
+    }
   });
 }
+
+el('uploadFolder').addEventListener('change', () => {
+  const row = el('uploadNewFolderRow');
+  if (el('uploadFolder').value === '__new__') {
+    row.style.display = 'flex';
+    setTimeout(() => el('uploadNewFolderInput').focus(), 60);
+  } else {
+    row.style.display = 'none';
+  }
+});
+
+el('uploadCreateFolderBtn').addEventListener('click', async () => {
+  const name = el('uploadNewFolderInput').value.trim();
+  if (!name || name === '전체' || name === '즐겨찾기' || name === '__new__') {
+    showToast('다른 이름으로 지어줘!');
+    return;
+  }
+  await ensureFolder(name);
+  if (!state.folders.includes(name)) state.folders = [...state.folders, name];
+  renderFolders();
+  el('uploadFolder').value = name;
+  el('uploadNewFolderInput').value = '';
+  el('uploadNewFolderRow').style.display = 'none';
+  showToast(`'${name}' 폴더 만들었어!`);
+});
 
 async function getPngBlob(sticker) {
   if (blobCache.has(sticker.id)) return blobCache.get(sticker.id);
@@ -1843,7 +1882,13 @@ async function ensureFolder(name) {
 
 async function uploadBlobs(blobs, overrideFolder) {
   if (!blobs.length || !currentUser) return;
-  const folder = overrideFolder || el('uploadFolder').value || '기본';
+  let folder = overrideFolder || el('uploadFolder').value || '기본';
+  if (folder === '__new__') {
+    const typed = el('uploadNewFolderInput').value.trim();
+    folder = (typed && typed !== '전체' && typed !== '즐겨찾기') ? typed : (state.folders[0] || '기본');
+    el('uploadNewFolderInput').value = '';
+    el('uploadNewFolderRow').style.display = 'none';
+  }
   const tags = el('uploadTags').value.trim();
   const prog = el('uploadProgress');
 
@@ -1894,8 +1939,9 @@ async function uploadBlobs(blobs, overrideFolder) {
 
 // Drop folder picker
 function getTargetDropFolder() {
+  const uv = el('uploadFolder').value;
   return (state.activeFolder !== '전체' && state.activeFolder !== '즐겨찾기')
-    ? state.activeFolder : (el('uploadFolder').value || state.folders[0] || '기본');
+    ? state.activeFolder : ((uv && uv !== '__new__') ? uv : (state.folders[0] || '기본'));
 }
 
 let pendingDropBlobs = [];
