@@ -774,7 +774,7 @@
       <div class="header-actions">
         <button class="btn btn-ghost" id="backupBtn" type="button" title="백업/복원">💾</button>
         <button class="btn btn-ghost" id="editBtn" type="button">편집</button>
-        <button class="btn btn-primary" id="addBtn" type="button">+ 스티커 추가</button>
+        <button class="btn btn-primary" id="addBtn" type="button">+ 추가</button>
       </div>
     </div>
 
@@ -800,7 +800,7 @@
     <div class="empty" id="emptyState" style="display:none;">
       <div class="empty-icon">🫧</div>
       <div class="empty-title" id="emptyTitle">아직 스티커가 없어!</div>
-      <div class="empty-desc" id="emptyDesc"><b>+ 스티커 추가</b>를 누르거나<br>이미지를 드래그 앤 드롭 해봐.</div>
+      <div class="empty-desc" id="emptyDesc"><b>+ 추가</b>를 누르거나<br>이미지를 드래그 앤 드롭 해봐.</div>
       <button class="btn btn-primary" id="emptyAddBtn" type="button">+ 스티커 추가</button>
     </div>
   </main>
@@ -1601,7 +1601,7 @@ function renderGrid() {
   if (filtered.length === 0) {
     empty.style.display = 'block';
     el('emptyTitle').textContent = state.query ? '찾는 스티커가 없어' : '아직 스티커가 없어!';
-    el('emptyDesc').innerHTML = state.query ? '다른 검색어나 폴더를 눌러봐!' : '<b>+ 스티커 추가</b>를 누르거나<br>이미지를 드래그 앤 드롭 해봐.';
+    el('emptyDesc').innerHTML = state.query ? '다른 검색어나 폴더를 눌러봐!' : '<b>+ 추가</b>를 누르거나<br>이미지를 드래그 앤 드롭 해봐.';
     return;
   }
   empty.style.display = 'none';
