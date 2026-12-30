@@ -1908,25 +1908,50 @@ function openDropFolderPicker(blobs) {
   openSheet('dropFolderSheet');
 }
 
-el('dropEditInPickerBtn').addEventListener('click', async () => {
-  if (pendingDropBlobs.length && navigator.clipboard && window.ClipboardItem) {
+function saveHandoffBlobToIdb(blob) {
+  return new Promise((resolve) => {
     try {
-      const b = pendingDropBlobs[0];
-      const pngBlob = (b.type === 'image/png') ? b : await new Promise((resolve) => {
-        const u = URL.createObjectURL(b);
-        const im = new Image();
-        im.onload = () => {
-          const cv = document.createElement('canvas');
-          cv.width = im.naturalWidth; cv.height = im.naturalHeight;
-          cv.getContext('2d').drawImage(im, 0, 0);
-          URL.revokeObjectURL(u);
-          cv.toBlob(res => resolve(res || b), 'image/png');
-        };
-        im.onerror = () => { URL.revokeObjectURL(u); resolve(b); };
-        im.src = u;
-      });
-      await navigator.clipboard.write([new ClipboardItem({ 'image/png': pngBlob })]);
-    } catch (_) {}
+      const req = indexedDB.open('sb_sp_handoff', 1);
+      req.onupgradeneeded = () => req.result.createObjectStore('images');
+      req.onsuccess = () => {
+        const db = req.result;
+        const tx = db.transaction('images', 'readwrite');
+        tx.objectStore('images').put(blob, 'pending');
+        tx.oncomplete = () => { db.close(); resolve(true); };
+        tx.onerror = () => { db.close(); resolve(false); };
+      };
+      req.onerror = () => resolve(false);
+    } catch (_) { resolve(false); }
+  });
+}
+
+el('dropEditInPickerBtn').addEventListener('click', async () => {
+  const b = pendingDropBlobs[0];
+  if (b) {
+    const saved = await saveHandoffBlobToIdb(b);
+    if (saved) {
+      window.location.href = 'https://wonna94.github.io/sticker-picker/?handoff=1';
+      return;
+    }
+    // IndexedDB 실패 시 클립보드 복사로 fallback
+    if (navigator.clipboard && window.ClipboardItem) {
+      try {
+        const pngBlob = (b.type === 'image/png') ? b : await new Promise((resolve) => {
+          const u = URL.createObjectURL(b);
+          const im = new Image();
+          im.onload = () => {
+            const cv = document.createElement('canvas');
+            cv.width = im.naturalWidth; cv.height = im.naturalHeight;
+            cv.getContext('2d').drawImage(im, 0, 0);
+            URL.revokeObjectURL(u);
+            cv.toBlob(res => resolve(res || b), 'image/png');
+          };
+          im.onerror = () => { URL.revokeObjectURL(u); resolve(b); };
+          im.src = u;
+        });
+        await navigator.clipboard.write([new ClipboardItem({ 'image/png': pngBlob })]);
+      } catch (_) {}
+    }
   }
   window.location.href = 'https://wonna94.github.io/sticker-picker/';
 });
