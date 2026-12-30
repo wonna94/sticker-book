@@ -1871,6 +1871,9 @@ async function uploadBlobs(blobs, overrideFolder) {
     }
     closeSheet('addSheet');
     showToast(`${okCount}개 스티커 저장 완료! 🎉`);
+    setTimeout(() => {
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }, 80);
   } else {
     showToast('올리기에 실패했어. 다시 시도해 봐!');
   }
