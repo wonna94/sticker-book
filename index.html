@@ -541,7 +541,7 @@
   }
 
   .upload-box {
-    border: 1.5px dashed var(--accent);
+    border: 1.5px solid var(--accent);
     background: var(--accent-soft);
     color: var(--accent-text);
     border-radius: 14px;
@@ -559,13 +559,14 @@
   .upload-box .sub { font-size: 11px; font-weight: 500; opacity: 0.85; }
 
   .paste-zone {
-    border: 1.5px dashed var(--line);
-    background: var(--surface-2);
+    border: 1.5px solid #CFE2FF;
+    background: #EEF6FF;
     border-radius: 14px;
     padding: 14px;
     text-align: center;
     font-size: 12.5px;
-    color: var(--text-sub);
+    font-weight: 600;
+    color: #2B5C8F;
     margin-bottom: 12px;
     outline: none;
   }
@@ -894,13 +895,13 @@
         <span class="sub">여러 장 한꺼번에 가능</span>
         <input id="fileInput" type="file" accept="image/*" multiple hidden>
       </label>
-      <button class="upload-box" id="clipboardAddBtn" type="button" style="border-style:solid;">
+      <button class="upload-box" id="clipboardAddBtn" type="button">
         <span>📋 복사한 거 붙이기</span>
-        <span class="sub">카톡샵·메모장 복사본</span>
+        <span class="sub">클립보드 복사 붙여넣기</span>
       </button>
     </div>
     <div class="paste-zone" id="pasteZone" contenteditable="true" spellcheck="false">
-      클립보드 버튼이 안 뜰 땐 여기를 꾹 눌러 '붙여넣기' 해줘!
+      꾹 눌러 붙여넣기도 가능
     </div>
     <div class="progress-msg" id="uploadProgress"></div>
   </div>
@@ -2089,7 +2090,7 @@ el('pasteZone').addEventListener('paste', async (e) => {
     const hb = await extractBlobsFromHtml(htmlText);
     if (hb.length > blobs.length) { blobs.length = 0; blobs.push(...hb); }
   }
-  el('pasteZone').innerHTML = '클립보드 버튼이 안 뜰 땐 여기를 꾹 눌러 \'붙여넣기\' 해줘!';
+  el('pasteZone').innerHTML = '꾹 눌러 붙여넣기도 가능';
   if (blobs.length) {
     closeSheet('addSheet');
     openDropFolderPicker(blobs);
