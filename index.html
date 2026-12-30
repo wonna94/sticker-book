@@ -2225,52 +2225,75 @@ function renderFolderManageList() {
       if (state.folders.length < 2) return;
       if (e.button !== 0 && e.pointerType === 'mouse') return;
       e.preventDefault();
+      e.stopPropagation();
       clearTextSelection();
       const pointerId = e.pointerId;
-      try { dragBtn.setPointerCapture(pointerId); } catch (_) {}
+      const startY = e.clientY;
+      const allRows = Array.from(listEl.children);
+      const fromIdx = allRows.indexOf(row);
+      if (fromIdx === -1) return;
+      const rects = allRows.map(r => r.getBoundingClientRect());
+      const step = rects.length > 1 ? Math.max(rects[0].height, rects[1].top - rects[0].top) : rects[0].height;
+      const origOrder = allRows.map(r => r.dataset.folder);
+      let targetIdx = fromIdx;
+
       dragBtn.style.cursor = 'grabbing';
       row.style.background = 'var(--accent-soft)';
-      row.style.boxShadow = '0 6px 18px rgba(61,43,133,0.18)';
-      row.style.zIndex = '10';
-      const origOrder = Array.from(listEl.children).map(el => el.dataset.folder);
+      row.style.boxShadow = '0 8px 22px rgba(61,43,133,0.22)';
+      row.style.zIndex = '20';
+      row.style.transition = 'background 0.12s ease, box-shadow 0.12s ease';
+      allRows.forEach((r, i) => {
+        if (i !== fromIdx) r.style.transition = 'transform 0.14s ease';
+      });
 
       const onMove = (ev) => {
         if (ev.pointerId !== pointerId) return;
-        const rows = Array.from(listEl.children).filter(r => r !== row);
-        let inserted = false;
-        for (const other of rows) {
-          const rect = other.getBoundingClientRect();
-          if (ev.clientY < rect.top + rect.height / 2) {
-            if (other !== row.nextElementSibling) listEl.insertBefore(row, other);
-            inserted = true;
-            break;
-          }
-        }
-        if (!inserted && row !== listEl.lastElementChild) listEl.appendChild(row);
+        ev.preventDefault();
+        const dy = ev.clientY - startY;
+        const maxUp = -fromIdx * step;
+        const maxDown = (allRows.length - 1 - fromIdx) * step;
+        const clampedDy = Math.max(maxUp, Math.min(maxDown, dy));
+        row.style.transform = `translate3d(0, ${clampedDy}px, 0)`;
+
+        const rawIdx = fromIdx + Math.round(clampedDy / step);
+        targetIdx = Math.max(0, Math.min(allRows.length - 1, rawIdx));
+
+        allRows.forEach((r, i) => {
+          if (i === fromIdx) return;
+          let shift = 0;
+          if (targetIdx > fromIdx && i > fromIdx && i <= targetIdx) shift = -step;
+          else if (targetIdx < fromIdx && i >= targetIdx && i < fromIdx) shift = step;
+          r.style.transform = shift ? `translate3d(0, ${shift}px, 0)` : '';
+        });
       };
 
       const onEnd = async (ev) => {
         if (ev.pointerId !== pointerId) return;
-        try { dragBtn.releasePointerCapture(pointerId); } catch (_) {}
-        dragBtn.removeEventListener('pointermove', onMove);
-        dragBtn.removeEventListener('pointerup', onEnd);
-        dragBtn.removeEventListener('pointercancel', onEnd);
+        window.removeEventListener('pointermove', onMove);
+        window.removeEventListener('pointerup', onEnd);
+        window.removeEventListener('pointercancel', onEnd);
         dragBtn.style.cursor = 'grab';
+        allRows.forEach((r) => {
+          r.style.transform = '';
+          r.style.transition = 'background 0.12s ease, box-shadow 0.12s ease';
+        });
         row.style.background = 'var(--surface-2)';
         row.style.boxShadow = 'none';
         row.style.zIndex = '';
-        const nextOrder = Array.from(listEl.children).map(el => el.dataset.folder);
-        const changed = nextOrder.some((f, i) => f !== origOrder[i]);
-        if (changed) {
+
+        if (targetIdx !== fromIdx) {
+          const nextOrder = origOrder.slice();
+          const [moved] = nextOrder.splice(fromIdx, 1);
+          nextOrder.splice(targetIdx, 0, moved);
           await commitFolderList(nextOrder);
           renderFolders();
           renderFolderManageList();
         }
       };
 
-      dragBtn.addEventListener('pointermove', onMove);
-      dragBtn.addEventListener('pointerup', onEnd);
-      dragBtn.addEventListener('pointercancel', onEnd);
+      window.addEventListener('pointermove', onMove, { passive: false });
+      window.addEventListener('pointerup', onEnd);
+      window.addEventListener('pointercancel', onEnd);
     });
 
     const input = document.createElement('input');
