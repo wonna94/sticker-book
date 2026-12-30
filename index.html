@@ -892,22 +892,24 @@
         <img id="quickPreviewImg" alt="스티커 미리보기">
       </div>
       <div class="quick-actions">
-        <a class="btn btn-primary quick-btn" id="quickSaveLink" download="sticker.png" href="#">📥 사진첩에 저장</a>
-        <button class="btn btn-ghost quick-btn" id="quickCopyBtn" type="button">📋 클립보드 복사</button>
-        <button class="btn btn-ghost quick-btn" id="quickFavBtn" type="button">⭐ 즐겨찾기</button>
+        <a class="btn btn-primary quick-btn" id="quickSaveLink" download="sticker.png" href="#" style="color:#FFFFFF;">📥 사진첩에 저장</a>
+        <button class="btn btn-ghost quick-btn" id="quickCopyBtn" type="button" style="background:#EFEAFF; color:#3D2B85; border-color:#DCD2FF;">📋 클립보드 복사</button>
+        <button class="btn btn-ghost quick-btn" id="quickFavBtn" type="button" style="background:#FFF6D6; color:#7A5800; border-color:#F4E09A;">⭐ 즐겨찾기</button>
       </div>
     </div>
-    <div class="field">
-      <label>폴더</label>
-      <select class="select" id="quickFolder"></select>
-    </div>
-    <div class="field">
-      <label>태그 (검색용 키워드)</label>
-      <input class="input" id="quickTags" type="text" placeholder="예: 햄찌 하트 눈물">
+    <div style="display:flex; gap:8px; align-items:flex-end;">
+      <div class="field" style="flex:0 0 112px; min-width:0; margin-bottom:0;">
+        <label>폴더</label>
+        <select class="select" id="quickFolder"></select>
+      </div>
+      <div class="field" style="flex:1; min-width:0; margin-bottom:0;">
+        <label>태그 (검색용 키워드)</label>
+        <input class="input" id="quickTags" type="text" placeholder="예: 햄찌 하트 눈물">
+      </div>
     </div>
     <div style="display:flex; gap:8px; margin-top:14px;">
       <button class="btn btn-danger" id="quickDeleteBtn" type="button" style="flex:1; padding:11px;">삭제</button>
-      <button class="btn btn-primary" id="quickSaveMetaBtn" type="button" style="flex:2; padding:11px;">수정 저장</button>
+      <button class="btn btn-primary" id="quickSaveMetaBtn" type="button" style="flex:2; padding:11px; color:#FFFFFF;">수정 저장</button>
     </div>
   </div>
 </div>
