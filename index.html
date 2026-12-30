@@ -825,11 +825,13 @@
 
 <div class="backdrop" id="dropFolderSheet">
   <div class="sheet">
-    <div class="sheet-head">
-      <h2 class="sheet-title" id="dropPickerTitle">어느 폴더에 저장할까?</h2>
-      <button class="close-btn" data-close="dropFolderSheet" type="button">✕</button>
+    <div style="display:flex; align-items:flex-start; justify-content:space-between; gap:10px; margin-bottom:14px;">
+      <div style="display:flex; align-items:center; gap:12px; min-width:0; flex:1;">
+        <div id="dropPreviewRow" style="display:flex; gap:8px; overflow-x:auto; align-items:center; min-width:0;"></div>
+        <button type="button" id="dropEditInPickerBtn" style="height:36px; padding:0 12px; border-radius:11px; border:1px solid #ffd1bd; background:#fff1ea; color:#c2410c; font-size:13px; font-weight:700; cursor:pointer; white-space:nowrap; flex-shrink:0; display:inline-flex; align-items:center; gap:5px;">✂️ 스티커 편집</button>
+      </div>
+      <button class="close-btn" data-close="dropFolderSheet" type="button" style="flex-shrink:0;">✕</button>
     </div>
-    <div id="dropPreviewRow" style="display:flex; gap:6px; overflow-x:auto; padding:4px 0 12px; align-items:center;"></div>
     <div class="field">
       <label>폴더 고르기</label>
       <div id="dropFolderPills" style="display:flex; flex-wrap:wrap; gap:6px; margin-bottom:10px;"></div>
@@ -1874,20 +1876,19 @@ function renderDropFolderPills() {
 function openDropFolderPicker(blobs) {
   pendingDropBlobs = blobs;
   selectedDropFolder = getTargetDropFolder();
-  el('dropPickerTitle').textContent = `스티커 ${blobs.length}개, 어디에 넣을까?`;
   el('dropTagsInput').value = '';
   el('dropNewFolderInput').value = '';
   el('dropUploadProgress').textContent = '';
 
   const row = el('dropPreviewRow');
   row.innerHTML = '';
-  const maxPreview = Math.min(blobs.length, 6);
+  const maxPreview = Math.min(blobs.length, 4);
   for (let i = 0; i < maxPreview; i++) {
     const img = document.createElement('img');
     const u = URL.createObjectURL(blobs[i]);
     img.src = u;
     img.onload = () => URL.revokeObjectURL(u);
-    img.style.cssText = 'width:46px; height:46px; object-fit:contain; border-radius:10px; background:#F4F5F8; border:1px solid var(--line); flex-shrink:0;';
+    img.style.cssText = 'width:84px; height:84px; object-fit:contain; border-radius:14px; background:#F4F5F8; border:1px solid var(--line); flex-shrink:0;';
     row.appendChild(img);
   }
   if (blobs.length > maxPreview) {
@@ -1899,6 +1900,29 @@ function openDropFolderPicker(blobs) {
   renderDropFolderPills();
   openSheet('dropFolderSheet');
 }
+
+el('dropEditInPickerBtn').addEventListener('click', async () => {
+  if (pendingDropBlobs.length && navigator.clipboard && window.ClipboardItem) {
+    try {
+      const b = pendingDropBlobs[0];
+      const pngBlob = (b.type === 'image/png') ? b : await new Promise((resolve) => {
+        const u = URL.createObjectURL(b);
+        const im = new Image();
+        im.onload = () => {
+          const cv = document.createElement('canvas');
+          cv.width = im.naturalWidth; cv.height = im.naturalHeight;
+          cv.getContext('2d').drawImage(im, 0, 0);
+          URL.revokeObjectURL(u);
+          cv.toBlob(res => resolve(res || b), 'image/png');
+        };
+        im.onerror = () => { URL.revokeObjectURL(u); resolve(b); };
+        im.src = u;
+      });
+      await navigator.clipboard.write([new ClipboardItem({ 'image/png': pngBlob })]);
+    } catch (_) {}
+  }
+  window.location.href = 'https://wonna94.github.io/sticker-picker/';
+});
 
 el('dropCreateFolderBtn').addEventListener('click', async () => {
   const name = el('dropNewFolderInput').value.trim();
