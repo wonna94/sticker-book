@@ -1575,6 +1575,7 @@ function openQuickSheet(sticker, fromLongPress = false) {
   el('quickFolder').value = sticker.folder || '기본';
   el('quickTags').value = sticker.tags || '';
   el('quickFavBtn').textContent = sticker.is_fav ? '⭐ 즐겨찾기 해제' : '⭐ 즐겨찾기';
+  if (typeof resetQuickDeleteArm === 'function') resetQuickDeleteArm();
   openSheet('quickSheet');
   if (fromLongPress) armQuickSheetPressGuard();
   clearTextSelection();
@@ -2035,12 +2036,33 @@ el('quickSaveMetaBtn').addEventListener('click', async () => {
   showToast('수정 완료!');
 });
 
+let quickDeleteArmed = false;
+let quickDeleteArmTimer = null;
+function resetQuickDeleteArm() {
+  quickDeleteArmed = false;
+  if (quickDeleteArmTimer) { clearTimeout(quickDeleteArmTimer); quickDeleteArmTimer = null; }
+  const btn = el('quickDeleteBtn');
+  if (btn) {
+    btn.style.background = '';
+    btn.style.color = '';
+  }
+}
+
 el('quickDeleteBtn').addEventListener('click', async () => {
   const id = state.quickId;
   if (!id || !currentUser) return;
+  const btn = el('quickDeleteBtn');
+  if (!quickDeleteArmed) {
+    quickDeleteArmed = true;
+    btn.style.background = '#DC2626';
+    btn.style.color = '#FFFFFF';
+    quickDeleteArmTimer = setTimeout(resetQuickDeleteArm, 3000);
+    return;
+  }
+  resetQuickDeleteArm();
   await deleteDoc(doc(db, 'users', currentUser.uid, 'stickers', id));
   closeSheet('quickSheet');
-  showToast('삭제했어');
+  showToast('삭제 완료');
 });
 
 el('createFolderBtn').addEventListener('click', async () => {
