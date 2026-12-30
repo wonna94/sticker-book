@@ -807,11 +807,12 @@
 </div>
 
 <div class="edit-bar" id="editBar">
-  <span class="edit-info" id="editInfo">0개 선택됨</span>
-  <div style="display:flex; gap:6px;">
-    <button class="btn btn-primary" id="batchCopyBtn" type="button">복사</button>
-    <button class="btn btn-ghost" id="batchMoveBtn" type="button">폴더 이동</button>
-    <button class="btn btn-danger" id="batchDeleteBtn" type="button">삭제</button>
+  <span class="edit-info" id="editInfo" style="white-space:nowrap;">0개 선택됨</span>
+  <div style="display:flex; gap:6px; flex-wrap:nowrap;">
+    <button class="btn btn-primary" id="batchCopyBtn" type="button" style="white-space:nowrap; padding:8px 10px; font-size:12.5px;">복사</button>
+    <button class="btn btn-ghost" id="batchMoveBtn" type="button" style="white-space:nowrap; padding:8px 10px; font-size:12.5px;">폴더 이동</button>
+    <button class="btn btn-ghost" id="batchTagBtn" type="button" style="white-space:nowrap; padding:8px 10px; font-size:12.5px;">태그 추가</button>
+    <button class="btn btn-danger" id="batchDeleteBtn" type="button" style="white-space:nowrap; padding:8px 10px; font-size:12.5px;">삭제</button>
   </div>
 </div>
 
@@ -976,6 +977,23 @@
       <select class="select" id="moveFolderSelect"></select>
     </div>
     <button class="btn btn-primary" id="confirmMoveBtn" type="button" style="width:100%; padding:12px;">이동하기</button>
+  </div>
+</div>
+
+<div class="backdrop" id="batchTagSheet">
+  <div class="sheet">
+    <div class="sheet-head">
+      <h2 class="sheet-title">태그 추가</h2>
+      <button class="close-btn" data-close="batchTagSheet" type="button">✕</button>
+    </div>
+    <div class="field">
+      <label>추가할 태그 (띄어쓰기나 쉼표로 구분)</label>
+      <input class="input" id="batchTagInput" type="text" placeholder="예: 슬로마인드 하트">
+    </div>
+    <div style="display:flex; gap:8px;">
+      <button class="btn btn-ghost" id="confirmBatchTagReplaceBtn" type="button" style="flex:1; padding:12px;">덮어쓰기</button>
+      <button class="btn btn-primary" id="confirmBatchTagAppendBtn" type="button" style="flex:1; padding:12px; color:#FFFFFF;">태그 추가</button>
+    </div>
   </div>
 </div>
 
@@ -2420,6 +2438,42 @@ el('batchCopyBtn').addEventListener('click', async () => {
 });
 
 el('batchMoveBtn').addEventListener('click', () => { if (state.selectedIds.size) openSheet('moveSheet'); });
+
+el('batchTagBtn').addEventListener('click', () => {
+  if (!state.selectedIds.size) return;
+  el('batchTagInput').value = '';
+  openSheet('batchTagSheet');
+  setTimeout(() => el('batchTagInput').focus(), 120);
+});
+
+async function applyBatchTags(mode) {
+  if (!currentUser) return;
+  const raw = el('batchTagInput').value.trim();
+  const newTokens = raw.split(/[\s,]+/).filter(Boolean);
+  if (!newTokens.length && mode === 'append') { showToast('추가할 태그를 입력해줘!'); return; }
+  const ids = Array.from(state.selectedIds);
+  const batch = writeBatch(db);
+  ids.forEach((id) => {
+    const s = state.stickers.find(x => x.id === id);
+    if (!s) return;
+    let nextTags = '';
+    if (mode === 'replace') {
+      nextTags = [...new Set(newTokens)].join(' ');
+    } else {
+      const existing = (s.tags || '').split(/[\s,]+/).filter(Boolean);
+      nextTags = [...new Set([...existing, ...newTokens])].join(' ');
+    }
+    batch.update(doc(db, 'users', currentUser.uid, 'stickers', id), { tags: nextTags });
+  });
+  await batch.commit();
+  state.editMode = false; state.selectedIds.clear();
+  closeSheet('batchTagSheet');
+  render();
+  showToast(mode === 'replace' ? `${ids.length}개 태그 덮어쓰기 완료` : `${ids.length}개에 태그 추가 완료`);
+}
+
+el('confirmBatchTagAppendBtn').addEventListener('click', () => applyBatchTags('append'));
+el('confirmBatchTagReplaceBtn').addEventListener('click', () => applyBatchTags('replace'));
 
 el('confirmMoveBtn').addEventListener('click', async () => {
   if (!currentUser) return;
