@@ -2198,8 +2198,13 @@ function renderFolderManageList() {
       delBtn.addEventListener('click', async () => {
         if (!armed) {
           armed = true;
-          delBtn.textContent = '확인?';
-          armTimer = setTimeout(() => { armed = false; delBtn.textContent = '삭제'; }, 3000);
+          delBtn.style.background = '#DC2626';
+          delBtn.style.color = '#FFFFFF';
+          armTimer = setTimeout(() => {
+            armed = false;
+            delBtn.style.background = '';
+            delBtn.style.color = '';
+          }, 3000);
           return;
         }
         clearTimeout(armTimer);
