@@ -1004,22 +1004,23 @@
 <div class="backdrop" id="backupSheet">
   <div class="sheet">
     <div class="sheet-head">
-      <h2 class="sheet-title">백업 · 가져오기 · 계정</h2>
+      <h2 class="sheet-title">관리자 메뉴</h2>
       <button class="close-btn" data-close="backupSheet" type="button">✕</button>
     </div>
     <p style="font-size:13px; color:var(--text-sub); margin:0 0 12px; line-height:1.5;">
       기존 스티커를 한 번에 가져오거나 전체 백업 파일을 내려받을 수 있어.
     </p>
-    <div style="display:flex; flex-direction:column; gap:8px;">
-      <label class="btn btn-primary" style="width:100%; padding:12px;">
-        📥 백업 파일(JSON) 가져오기
+    <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px;">
+      <label class="btn btn-primary" style="width:100%; min-width:0; padding:12px 6px; font-size:12.5px; white-space:nowrap; justify-content:center; color:#FFFFFF;">
+        📥 백업파일 가져오기
         <input id="importJsonInput" type="file" accept=".json,application/json" hidden>
       </label>
-      <button class="btn btn-ghost" id="exportJsonBtn" type="button" style="width:100%; padding:12px;">📤 전체 백업 내보내기</button>
-      <button class="btn btn-ghost" id="linkPwOpenBtn" type="button" style="width:100%; padding:12px; margin-top:6px;">🔑 이메일 · 비밀번호 연결</button>
-      <div class="account-status" id="linkStatus"></div>
-      <button class="btn btn-danger" id="logoutBtn" type="button" style="width:100%; padding:12px;">로그아웃 (<span id="userEmailSpan"></span>)</button>
+      <button class="btn btn-ghost" id="exportJsonBtn" type="button" style="width:100%; min-width:0; padding:12px 6px; font-size:12.5px; white-space:nowrap; justify-content:center;">📤 전체 백업 내보내기</button>
+      <button class="btn btn-ghost" id="linkPwOpenBtn" type="button" style="width:100%; min-width:0; padding:12px 6px; font-size:12.5px; white-space:nowrap; justify-content:center;">🔑 비밀번호 재설정</button>
+      <button class="btn btn-danger" id="logoutBtn" type="button" style="width:100%; min-width:0; padding:12px 6px; font-size:12.5px; white-space:nowrap; justify-content:center;">로그아웃</button>
     </div>
+    <span id="userEmailSpan" hidden></span>
+    <div class="account-status" id="linkStatus" style="margin-top:10px;"></div>
     <div class="progress-msg" id="backupProgress"></div>
   </div>
 </div>
@@ -1150,10 +1151,10 @@ function updateLinkStatus() {
   statusEl.classList.toggle('linked', linked);
   if (linked) {
     statusEl.textContent = `✅ 이메일 · 비번 연결됨 — 홈 화면 앱에서도 ${u.email || '이 이메일'}로 들어올 수 있어!`;
-    btn.textContent = '🔑 비번 다시 설정';
+    btn.textContent = '🔑 비밀번호 재설정';
   } else {
     statusEl.textContent = '🔒 아직 비번이 연결 안 됐어. 연결하면 홈 화면 앱에서도 이메일로 들어올 수 있어!';
-    btn.textContent = '🔑 이메일 · 비밀번호 연결';
+    btn.textContent = '🔑 비밀번호 재설정';
   }
 }
 
